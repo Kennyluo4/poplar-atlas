@@ -67,33 +67,21 @@ def inject_css():
     st.markdown(
         """
         <style>
-        :root { --forest:#173E2C; --leaf:#2F6B4F; --sage:#E8F0E8; --ink:#24312B; --gold:#C9973C; }
-        .stApp { background: #F7F8F5; color: var(--ink); }
-        [data-testid="stSidebar"] { background: linear-gradient(180deg, #EEF3EC 0%, #F8F9F6 100%); border-right: 1px solid #DCE5D9; }
-        [data-testid="stSidebar"] [data-testid="stMarkdownContainer"] p { color: #34473D; }
-        .block-container { max-width: 1500px; padding-top: 1.5rem; padding-bottom: 3rem; }
-        h1, h2, h3 { color: var(--forest); letter-spacing: -0.02em; }
+        /* Streamlit supplies foregrounds and surfaces together for the active theme. */
+        [data-testid="stMultiSelect"] [data-baseweb="select"] div:not(:has(*)) { color: inherit; }
+        .block-container { max-width: 1500px; padding-top: 1.5rem; padding-bottom: 1.4rem; }
+        h1, h2, h3 { letter-spacing: -0.02em; }
         h1 { font-weight: 720; }
-        .atlas-kicker { color: var(--leaf); font-size: .78rem; font-weight: 750; letter-spacing: .14em; text-transform: uppercase; }
-        .atlas-hero { padding: 1.2rem 0 1rem; border-bottom: 1px solid #DCE5D9; margin-bottom: 1.4rem; }
-        .atlas-hero h1 { font-size: clamp(2.1rem, 4vw, 3.65rem); margin: .15rem 0 .35rem; line-height: 1.03; }
-        .atlas-hero p { max-width: 780px; color: #58665F; font-size: 1.05rem; line-height: 1.65; }
-        .dataset-note { background:#FFFFFF; border:1px solid #DEE7DC; border-left:4px solid var(--gold); border-radius:10px; padding:.85rem 1rem; color:#4C5B53; }
-        [data-testid="stMetric"] { background:#FFFFFF; border:1px solid #E0E7DE; border-radius:12px; padding:.8rem 1rem; box-shadow:0 3px 14px rgba(31,61,43,.04); }
-        [data-testid="stMetricLabel"] { color:#607068; }
-        [data-testid="stMetricValue"] { color:var(--forest); }
-        div[data-baseweb="select"] > div { background:#FFFFFF; border-color:#CBD8C8; }
-        [data-testid="stSelectbox"] [data-baseweb="select"],
-        [data-testid="stSelectbox"] [data-baseweb="select"] * { color:var(--ink); }
-        [data-testid="stSelectbox"] [data-baseweb="select"]:focus-within > div {
-            outline:2px solid var(--leaf); outline-offset:1px;
+        .atlas-kicker, .mini-label { font-size: .78rem; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; }
+        .atlas-hero { padding: 1.2rem 0 1rem; margin-bottom: 1.4rem; }
+        .atlas-hero h1 { font-size: clamp(2.1rem, 4vw, 3.65rem); line-height: 1.03; }
+        .atlas-hero p { max-width: 780px; font-size: 1.05rem; line-height: 1.65; }
+        .dataset-note, [data-testid="stMetric"] {
+            border: 1px solid color-mix(in srgb, currentColor 28%, transparent);
+            border-radius: 12px; padding: .8rem 1rem;
         }
-
-        .stButton > button { background:var(--forest); color:white; border:none; border-radius:8px; }
-        .stTabs [data-baseweb="tab-list"] { gap:1.25rem; border-bottom:1px solid #DCE5D9; }
-        .stTabs [data-baseweb="tab"] { color:#627168; padding:.7rem .2rem; }
-        .stTabs [aria-selected="true"] { color:var(--forest); font-weight:700; border-bottom-color:var(--forest); }
-        .mini-label { color:#6C7A72; font-size:.82rem; text-transform:uppercase; letter-spacing:.08em; font-weight:700; }
+        .dataset-note { border-left: 4px solid #C9973C; }
+        .stTabs [data-baseweb="tab-list"] { gap: 1.25rem; }
         footer { visibility:hidden; }
         </style>
         """,
