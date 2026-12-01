@@ -7,6 +7,8 @@ import pandas as pd
 import scanpy as sc
 import streamlit as st
 
+from serial_sections import ORGANS, show_serial_sections
+
 
 APP_DIR = Path(__file__).resolve().parent
 DATA_DIR = APP_DIR / "data"
@@ -25,7 +27,7 @@ DATASETS = {
             "file": "spatial_bud.h5ad",
             "description": "Serial sections spanning axillary-bud developmental domains.",
         },
-        "Shoot apical meristem": {
+        "Shoot apex": {
             "file": "spatial_sam.h5ad",
             "description": "Spatial organization of meristematic and developing leaf tissues.",
         },
@@ -48,7 +50,7 @@ DATASETS = {
         "Leaf · stage 5": {"file": "sobj_Leaf_5_slim.h5ad", "description": "Leaf stage 5."},
         "Primary stem": {"file": "sobj_Primary_stem_slim.h5ad", "description": "Primary stem."},
         "Secondary stem": {"file": "sobj_Secondary_stem_slim.h5ad", "description": "Secondary stem."},
-        "Shoot apical meristem": {"file": "sobj_SAM_slim.h5ad", "description": "Shoot apical meristem."},
+        "Shoot apex": {"file": "sobj_SAM_slim.h5ad", "description": "Shoot apex."},
     },
 }
 
@@ -81,6 +83,12 @@ def inject_css():
         [data-testid="stMetricLabel"] { color:#607068; }
         [data-testid="stMetricValue"] { color:var(--forest); }
         div[data-baseweb="select"] > div { background:#FFFFFF; border-color:#CBD8C8; }
+        [data-testid="stSelectbox"] [data-baseweb="select"],
+        [data-testid="stSelectbox"] [data-baseweb="select"] * { color:var(--ink); }
+        [data-testid="stSelectbox"] [data-baseweb="select"]:focus-within > div {
+            outline:2px solid var(--leaf); outline-offset:1px;
+        }
+
         .stButton > button { background:var(--forest); color:white; border:none; border-radius:8px; }
         .stTabs [data-baseweb="tab-list"] { gap:1.25rem; border-bottom:1px solid #DCE5D9; }
         .stTabs [data-baseweb="tab"] { color:#627168; padding:.7rem .2rem; }
@@ -95,7 +103,15 @@ def inject_css():
 
 @st.cache_resource(show_spinner=False, max_entries=2)
 def load_dataset(path_string):
-    return sc.read_h5ad(path_string)
+    adata = sc.read_h5ad(path_string)
+    filename = Path(path_string).name
+    if filename in {spec["file"] for spec in DATASETS["Spatial RNA-seq"].values()}:
+        retained = pd.read_csv(APP_DIR / "assets" / "spatial_retained_spots.csv.gz")
+        ids = retained.loc[retained.dataset == filename, "spot_id"]
+        if ids.empty or not ids.is_unique or not adata.obs_names.is_unique or not ids.isin(adata.obs_names).all():
+            raise ValueError(f"Retained spot inventory does not match {filename}")
+        adata = adata[adata.obs_names.isin(ids)].copy()
+    return adata
 
 
 def available_libraries():
@@ -212,8 +228,8 @@ def landing_page(libraries):
         unsafe_allow_html=True,
     )
     c1, c2 = st.columns(2)
-    c1.metric("Available datasets", sum(len(x) for x in libraries.values()))
-    c2.metric("Spatial tissues", len(libraries.get("Spatial RNA-seq", {})))
+    c1.metric("Catalog datasets", sum(len(x) for x in libraries.values()))
+    c2.metric("Spatial datasets", len(libraries.get("Spatial RNA-seq", {})))
     st.markdown("### Start exploring")
     st.markdown(
         '<div class="dataset-note">Choose a data modality and tissue from the sidebar. '
@@ -287,9 +303,9 @@ def main():
         unsafe_allow_html=True,
     )
     m1, m2, m3, m4 = st.columns(4)
-    m1.metric("Spots / cells", f"{adata.n_obs:,}")
-    m2.metric("Genes", f"{adata.n_vars:,}")
-    m3.metric("Cell types", f"{adata.obs[celltype_col].nunique():,}" if celltype_col else "—")
+    m1.metric("Retained spots" if library == "Spatial RNA-seq" else "Cells", f"{adata.n_obs:,}")
+    m2.metric("Genes in viewer", f"{adata.n_vars:,}")
+    m3.metric("Spatial domains" if library == "Spatial RNA-seq" else "Cell types", f"{adata.obs[celltype_col].nunique():,}" if celltype_col else "—")
     # Only show sections for spatial datasets
     if library == "Spatial RNA-seq":
         m4.metric("Sections", f"{adata.obs[section_col].nunique():,}" if section_col else "—")
@@ -297,8 +313,11 @@ def main():
         m4.metric("Sections", "—")
 
     spatial_ready = library == "Spatial RNA-seq" and "spatial" in adata.obsm and section_col
-    tabs = st.tabs(["Spatial explorer", "Expression summary", "Dataset information"] if spatial_ready
-                   else ["Embedding explorer", "Expression summary", "Dataset information"])
+    tab_names = ["Spatial explorer" if spatial_ready else "Embedding explorer", "Expression summary", "Dataset information"]
+    serial_ready = spatial_ready and tissue in ORGANS
+    if serial_ready:
+        tab_names.append("3D serial sections")
+    tabs = st.tabs(tab_names)
 
     with tabs[0]:
         if spatial_ready:
@@ -389,6 +408,10 @@ def main():
         st.dataframe(summary, hide_index=True, width="stretch")
         st.markdown("#### Citation")
         st.info("Citation and manuscript DOI will be added upon publication.")
+
+    if serial_ready:
+        with tabs[3]:
+            show_serial_sections(adata, tissue)
 
     st.markdown("---")
     st.caption("BioPoplar Atlas · University of Georgia · For research use")
